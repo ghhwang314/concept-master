@@ -1,469 +1,120 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ko">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>개념 마스터 (ConceptMaster) - 오답 탈출학습 플랫폼</title>
-  
-  <!-- Font Awesome Icons -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  
-  <!-- Custom Premium Stylesheet -->
-  <link rel="stylesheet" href="styles.css">
-  
-  <!-- Canvas Confetti CDN (For high-fidelity celebration effects) -->
-  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
-</head>
-<body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AI 오답 코치 | ConceptMaster</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="topbar">
+        <div>
+          <h1>AI 오답 코치</h1>
+          <p>오답 데이터를 바탕으로 AI가 약점 개념과 복습 순서를 추천합니다.</p>
+        </div>
+        <button id="judge-demo-button" class="primary-button" type="button">심사용 데모 시작</button>
+      </header>
 
-  <!-- Simulation Feed (소셜 친구 응원/활동 알림용 플로팅 토스트) -->
-  <div id="simulation-feed" class="simulation-feed-container"></div>
+      <section class="evidence-grid" aria-label="AI와 데이터 핵심 증거">
+        <article class="panel focus-panel">
+          <span class="panel-label">오늘의 AI 약점 진단</span>
+          <h2 id="today-review-title">분석 대기 중</h2>
+          <p id="today-review-copy">문제를 풀면 AI가 오답 원인과 같은 개념 재학습 순서를 추천합니다.</p>
+        </article>
+        <article class="panel metric-panel">
+          <span class="panel-label">재학습 후 오답률 변화</span>
+          <strong id="improvement-rate">0%</strong>
+          <p>오답 기록과 재도전 성공 데이터를 기준으로 계산합니다.</p>
+        </article>
+        <article class="panel">
+          <span class="panel-label">반복 오답 개념 TOP3</span>
+          <ol id="top-concepts" class="rank-list"></ol>
+        </article>
+        <article class="panel">
+          <span class="panel-label">오늘 복습할 개념</span>
+          <ul id="today-review-concepts" class="review-list"></ul>
+        </article>
+        <article class="panel">
+          <span class="panel-label">오답 원인 분포</span>
+          <div id="reason-bars" class="reason-bars"></div>
+        </article>
+      </section>
 
-  <div class="app-container">
-    
-    <!-- Top Global Header (로그인 후 노출) -->
-    <header id="app-header" class="glass-panel" style="display: none;">
-      <div class="logo">
-        <i class="fa-solid fa-graduation-cap"></i>
-        <h1>ConceptMaster</h1>
-      </div>
-      
-      <div class="user-status-bar">
-        <!-- XP Progress Badge -->
-        <div class="stat-chip xp" id="header-xp">
-          <i class="fa-solid fa-bolt"></i> 
-          <span id="xp-text">0 / 100 XP</span>
-        </div>
-        
-        <!-- Continuous Streak Flame -->
-        <div class="stat-chip streak" id="header-streak" title="연속 학습 일수">
-          <i class="fa-solid fa-fire"></i>
-          <span id="streak-text">0일 연속</span>
-        </div>
-
-        <!-- Ice Shield for Streak Protection -->
-        <div class="stat-chip shield" id="header-shield" title="스트릭 빙결 Shield (오늘의 퀘스트 완료 시 획득)">
-          <i class="fa-solid fa-snowflake"></i>
-          <span id="shield-text">0개</span>
-        </div>
-        
-        <!-- Problem Difficulty Level (Separated from Profile Rank!) -->
-        <div class="stat-chip" id="header-question-diff" style="background: rgba(180, 84, 255, 0.12); border: 1px solid rgba(180, 84, 255, 0.25); color: hsl(282, 100%, 75%);" title="현재 실제로 출제되는 문제의 난이도 등급">
-          <i class="fa-solid fa-gauge-high"></i>
-          <span id="q-diff-text">문제: 브론즈</span>
-        </div>
-        
-        <!-- User Profile Avatar Card -->
-        <div class="profile-avatar-wrapper">
-          <div class="avatar-circle" id="header-avatar">
-            <i class="fa-solid fa-user"></i>
-          </div>
-          <div class="user-meta-info">
-            <span class="name" id="user-nickname">학습자</span>
-            <span class="tier" id="user-tier">
-              <span class="tier-badge-icon tier-bronze"></span> Bronze III
-            </span>
-          </div>
-        </div>
-      </div>
-    </header>
-
-    <!-- Navigation Tabs (대시보드 내부 탭, 로그인 후 노출) -->
-    <nav class="nav-menu" id="app-nav" style="display: none;">
-      <button class="nav-tab active" onclick="switchTab('dashboard')">
-        <i class="fa-solid fa-house"></i> 학습 대시보드
-      </button>
-      <button class="nav-tab" onclick="switchTab('logs')">
-        <i class="fa-solid fa-book-open"></i> 나의 오답 노트
-      </button>
-    </nav>
-
-    <!-- SCREEN 1: WELCOME (로그인 / 아바타 및 티어 설정) -->
-    <section id="screen-welcome" class="screen active">
-      <div class="welcome-card glass-panel">
-        <div class="welcome-header">
-          <h2>오답 탈출 학습 시작하기</h2>
-          <p>한 번 틀린 개념은 다시 틀리지 않도록 케어해 주는 스마트 솔루션</p>
-        </div>
-        
-        <!-- Username input -->
-        <div class="input-group">
-          <label for="username">학습자 이름</label>
-          <input type="text" id="username" placeholder="공부 마스터" maxlength="12">
-        </div>
-        
-        <!-- Avatar select -->
-        <div class="input-group">
-          <label>아바타 선택</label>
-          <div class="avatar-selector">
-            <div class="avatar-option selected" data-avatar="wizard" title="지혜로운 마법사">
-              <i class="fa-solid fa-hat-wizard"></i>
+      <section class="workbench">
+        <article class="quiz-panel">
+          <div class="section-header">
+            <div>
+              <span class="panel-label">개념 문제</span>
+              <h2 id="question-concept">문제 준비 중</h2>
             </div>
-            <div class="avatar-option" data-avatar="astronaut" title="탐험을 떠나는 우주비행사">
-              <i class="fa-solid fa-user-astronaut"></i>
-            </div>
-            <div class="avatar-option" data-avatar="fox" title="민첩한 여우 모험가">
-              <i class="fa-solid fa-paw"></i>
-            </div>
-            <div class="avatar-option" data-avatar="owl" title="현명한 부엉이 현자">
-              <i class="fa-solid fa-glasses"></i>
-            </div>
+            <button id="next-question-button" class="ghost-button" type="button">다른 문제</button>
           </div>
-        </div>
+          <p id="question-text" class="question-text"></p>
+          <div id="answer-options" class="answer-options"></div>
+          <p id="quiz-feedback" class="feedback" aria-live="polite"></p>
+        </article>
 
-        <!-- Starting Tier select -->
-        <div class="input-group">
-          <label>시작 학습 수준</label>
-          <select id="starting-tier" style="background: rgba(0,0,0,0.25); border: 1px solid var(--glass-border); padding: 0.8rem; border-radius: 12px; color: #fff; font-family: inherit;">
-            <option value="bronze">기본 개념 다지기 (Bronze)</option>
-            <option value="silver">핵심 응용 학습 (Silver)</option>
-            <option value="gold">심화 고난도 학습 (Gold)</option>
-          </select>
-        </div>
-        
-        <button class="action-btn" onclick="initializeUser()">
-          학습 전당 입장 <i class="fa-solid fa-arrow-right"></i>
-        </button>
-      </div>
-    </section>
+        <aside class="panel qa-panel">
+          <span class="panel-label">문제 데이터 QA</span>
+          <h2 id="qa-status">검증 대기</h2>
+          <p id="qa-copy">정답 index, 해설, 과목, 개념 태그를 자동 검증합니다.</p>
+          <ul id="event-log" class="event-log"></ul>
+        </aside>
+      </section>
+    </main>
 
-    <!-- SCREEN 2: MAIN DASHBOARD -->
-    <section id="screen-dashboard" class="screen">
-      <div class="dashboard-grid">
-        
-        <!-- Left: Daily Quests and Learning Subjects -->
-        <div class="dashboard-left">
-          
-          <!-- Daily Quests -->
-          <div class="glass-panel">
-            <div class="card-header">
-              <h3><i class="fa-solid fa-calendar-check"></i> 오늘의 학습 퀘스트</h3>
-              <span id="quests-reset-timer" style="font-size: 0.8rem; color: var(--text-muted);">
-                완료 시 빙결 Shield 획득 가능!
-              </span>
+    <dialog id="diagnosis-modal" class="diagnosis-modal">
+      <form method="dialog">
+        <div class="modal-header">
+          <div>
+            <span class="panel-label">AI 오답 진단</span>
+            <h2 id="diagnosis-title">오답 원인 분석</h2>
+          </div>
+          <button class="icon-button" value="close" aria-label="닫기">×</button>
+        </div>
+        <div class="diagnosis-body">
+          <div class="answer-compare">
+            <p><b>내가 고른 답</b><span id="selected-answer"></span></p>
+            <p><b>정답</b><span id="correct-answer"></span></p>
+          </div>
+          <dl class="diagnosis-list">
+            <div>
+              <dt>AI 추정 원인</dt>
+              <dd id="diagnosis-reason"></dd>
             </div>
-            <div class="card-body">
-              <div class="quests-list" id="quests-list-container">
-                <!-- Quests loaded dynamically -->
-              </div>
+            <div>
+              <dt><label for="mistake-reason-select">오답 원인 선택</label></dt>
+              <dd>
+                <select id="mistake-reason-select" class="reason-select">
+                  <option value="concept_misunderstanding">개념 미이해</option>
+                  <option value="calculation_error">계산 실수</option>
+                  <option value="problem_interpretation">문제 해석</option>
+                  <option value="memory_gap">기억 부족</option>
+                </select>
+              </dd>
             </div>
-          </div>
-          
-          <!-- Subjects Selector -->
-          <div class="glass-panel">
-            <div class="card-header">
-              <h3><i class="fa-solid fa-shapes"></i> 개념별 학습 영역</h3>
+            <div>
+              <dt>판단 근거</dt>
+              <dd id="diagnosis-evidence"></dd>
             </div>
-            <div class="card-body">
-              <div class="subjects-container">
-                <!-- Math Subject Card -->
-                <div class="glass-panel subject-card math" onclick="startQuiz('math')">
-                  <div class="subject-icon-box">
-                    <i class="fa-solid fa-calculator"></i>
-                  </div>
-                  <h4>수학 (Mathematics)</h4>
-                  <div class="subject-progress-wrapper">
-                    <div class="progress-bar-bg">
-                      <div class="progress-bar-fill" id="math-progress" style="width: 0%;"></div>
-                    </div>
-                    <div class="subject-progress-text">
-                      <span>학습 진행률</span>
-                      <span id="math-progress-val">0%</span>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Science Subject Card -->
-                <div class="glass-panel subject-card sci" onclick="startQuiz('sci')">
-                  <div class="subject-icon-box">
-                    <i class="fa-solid fa-flask-vial"></i>
-                  </div>
-                  <h4>과학 (Science)</h4>
-                  <div class="subject-progress-wrapper">
-                    <div class="progress-bar-bg">
-                      <div class="progress-bar-fill" id="sci-progress" style="width: 0%;"></div>
-                    </div>
-                    <div class="subject-progress-text">
-                      <span>학습 진행률</span>
-                      <span id="sci-progress-val">0%</span>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- English Subject Card -->
-                <div class="glass-panel subject-card eng" onclick="startQuiz('eng')">
-                  <div class="subject-icon-box">
-                    <i class="fa-solid fa-language"></i>
-                  </div>
-                  <h4>영어 (English)</h4>
-                  <div class="subject-progress-wrapper">
-                    <div class="progress-bar-bg">
-                      <div class="progress-bar-fill" id="eng-progress" style="width: 0%;"></div>
-                    </div>
-                    <div class="subject-progress-text">
-                      <span>학습 진행률</span>
-                      <span id="eng-progress-val">0%</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
+            <div>
+              <dt>재학습 처방</dt>
+              <dd id="diagnosis-recommendation"></dd>
             </div>
-          </div>
-          
-        </div>
-
-        <!-- Right: Level-up Test, Social Study Room, Achievements -->
-        <div class="dashboard-right">
-          
-          <!-- Level-up & Down Box -->
-          <div class="glass-panel level-up-box">
-            <h3><i class="fa-solid fa-sliders" style="color: var(--accent);"></i> 학습 난이도 조절</h3>
-            <p>현재 단계가 너무 쉽거나 어렵다면 나에게 맞는 난이도로 즉시 조절할 수 있습니다.</p>
-            <button class="action-btn" onclick="startLevelUpTest()" style="background: var(--accent-gradient); box-shadow: 0 4px 15px rgba(44, 185, 244, 0.4); width: 100%; margin-bottom: 0.6rem;">
-              스스로 레벨업 테스트 받기 🚀
-            </button>
-            <button class="action-btn" onclick="lowerDifficulty()" style="background: linear-gradient(135deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.01) 100%); border: 1px solid var(--glass-border); box-shadow: none; width: 100%; font-size: 0.9rem; padding: 0.65rem; color: var(--text-secondary);">
-              현재 문제가 너무 어려워요 (난이도 낮추기) 📉
-            </button>
-          </div>
-
-          <!-- Social Study Room -->
-          <div class="glass-panel">
-            <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
-              <h3><i class="fa-solid fa-users"></i> 소셜 스터디룸 (공부 친구들)</h3>
-              <button class="cheer-btn" onclick="openInviteModal()" style="font-size: 0.75rem; padding: 0.35rem 0.7rem; border-color: var(--accent); color: hsl(199, 100%, 75%);">
-                <i class="fa-solid fa-user-plus"></i> 친구 초대
-              </button>
+            <div>
+              <dt>다음 복습 예정일</dt>
+              <dd id="next-review-date"></dd>
             </div>
-            <div class="card-body">
-              <div class="friends-list" id="friends-list-container">
-                <!-- Friends dynamic rendering -->
-              </div>
-            </div>
-          </div>
+          </dl>
+        </div>
+        <div class="modal-actions">
+          <button id="retry-concept-button" class="primary-button" value="retry" type="button">같은 개념 재도전</button>
+          <button class="ghost-button" value="close">닫기</button>
+        </div>
+      </form>
+    </dialog>
 
-          <!-- Achievements Chest -->
-          <div class="glass-panel">
-            <div class="card-header">
-              <h3><i class="fa-solid fa-trophy" style="color: var(--gold);"></i> 학습 명예의 전당</h3>
-            </div>
-            <div class="card-body">
-              <div class="achievements-grid" id="achievements-grid-container">
-                <!-- Achievements list with tooltips -->
-              </div>
-            </div>
-          </div>
-          
-        </div>
-      </div>
-    </section>
-
-    <!-- SCREEN 3: DYNAMIC QUIZ CONSOLE -->
-    <section id="screen-quiz" class="screen">
-      <div class="glass-panel quiz-wrapper" id="quiz-panel-inner">
-        <div class="quiz-header">
-          <div class="quiz-badge" id="quiz-subject-badge">수학 : 분수 개념</div>
-          <div class="quiz-step-indicator" id="quiz-step-text">개념 점검 문항 1 / 3</div>
-        </div>
-        
-        <!-- Retry Alert Banner (오답 케어 처방전 진행 시 노출) -->
-        <div class="retry-prescription-notice" id="retry-prescription-notice" style="display: none; margin-bottom: 1.5rem;">
-          <i class="fa-solid fa-briefcase-medical"></i>
-          <div class="retry-prescription-details">
-            <h5>개념 긴급 탈출 치료 처방전 가동 중</h5>
-            <p>이전 문항에서 개념 오류가 발견되었습니다. 완벽한 숙지를 위해 관련 유사 문제를 연속으로 올바르게 해결해야 탈출할 수 있습니다!</p>
-          </div>
-        </div>
-
-        <div class="question-text" id="quiz-question-container">
-          <!-- Question text injected here -->
-        </div>
-
-        <div class="options-container" id="quiz-options-container">
-          <!-- Multi choice options injected here -->
-        </div>
-        
-        <!-- Incorrect answer explanation / Review Prescription Panel -->
-        <div class="explanation-panel" id="explanation-panel">
-          <div class="explanation-header wrong" id="explanation-title-area">
-            <i class="fa-solid fa-circle-info"></i> 오답입니다!
-          </div>
-          <div class="explanation-body">
-            <div id="explanation-text-content">
-              상수항의 부호를 잘못 이항하여 계산 실수가 발생했습니다. 이항 시에는 꼭 부호를 바꾸어야 합니다.
-            </div>
-            
-            <div class="concept-prescription">
-              <h5>💡 핵심 개념 리마인드 처방전</h5>
-              <div id="explanation-concept-tip">
-                방정식에서 항을 한 변에서 다른 변으로 옮길 때, 그 항의 부호는 반대로 바뀝니다. (예: +3x = 12 이면 양변을 3으로 나눔)
-              </div>
-            </div>
-            
-            <div class="back-btn-panel" id="explanation-actions">
-              <!-- Actions are injected dynamically (e.g. 'Write reflection' or 'Continue') -->
-            </div>
-          </div>
-        </div>
-
-        <div class="back-btn-panel" id="quiz-footer-actions">
-          <button class="cheer-btn" onclick="exitToDashboard()" style="padding: 0.6rem 1.2rem; font-size: 0.9rem;">
-            <i class="fa-solid fa-right-from-bracket"></i> 대시보드로 돌아가기
-          </button>
-        </div>
-      </div>
-    </section>
-
-    <!-- SCREEN 4: LEVEL-UP TEST (몰입 모드 전용 UI) -->
-    <section id="screen-level-test" class="screen">
-      <div class="glass-panel quiz-wrapper test-mode" id="test-panel-inner">
-        <div class="quiz-header">
-          <div class="quiz-badge" style="background: var(--accent-gradient);">⚡ 티어 승급 심사 테스트</div>
-          <div class="timer-box" id="test-timer">
-            <i class="fa-regular fa-clock"></i> <span id="timer-text">05:00</span>
-          </div>
-        </div>
-        
-        <p style="color: var(--text-secondary); font-size: 0.85rem; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 0.8rem; margin-bottom: 1.5rem;">
-          이 테스트는 귀하의 개념 마스터 단계를 상승시키기 위한 특별 평가입니다. 80%(5문제 중 4문제 이상) 득점 시 티어가 상승합니다.
-        </p>
-
-        <div class="question-text" id="test-question-container">
-          <!-- Question text injected here -->
-        </div>
-
-        <div class="options-container" id="test-options-container">
-          <!-- Multi choice options injected here -->
-        </div>
-        
-        <div class="back-btn-panel">
-          <span style="font-size: 0.9rem; color: var(--text-muted); align-self: center;" id="test-progress-text">문항 1 / 5</span>
-        </div>
-      </div>
-    </section>
-
-    <!-- SCREEN 5: MISTAKES LOG NOTES (오답 노트 보관함) -->
-    <section id="screen-logs" class="screen">
-      <div class="glass-panel" style="padding: 2.5rem;">
-        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--glass-border); padding-bottom: 1rem; margin-bottom: 2rem;">
-          <h2 style="font-family: var(--font-display); font-weight: 800;">
-            <i class="fa-solid fa-book-skull" style="color: var(--danger); margin-right: 0.5rem;"></i> 나의 개념 약점 & 오답 백과사전
-          </h2>
-          <button class="cheer-btn" onclick="clearLogs()" style="border-color: var(--danger); color: var(--danger);">
-            <i class="fa-solid fa-trash-can"></i> 노트 전체 초기화
-          </button>
-        </div>
-        
-        <div class="logs-container" id="logs-container-list">
-          <!-- Injected dynamically -->
-        </div>
-      </div>
-    </section>
-
-  </div>
-
-  <!-- MODAL: STUDY PARTNER INVITATION (공부 친구 직접 초대 모달) -->
-  <div class="modal-overlay" id="modal-invite">
-    <div class="glass-panel modal-content" style="max-width: 500px;">
-      <div class="modal-title" style="color: var(--accent);">
-        <i class="fa-solid fa-user-plus"></i> 학습 파트너 초대 및 추가
-      </div>
-      
-      <p class="modal-desc">
-        친구를 직접 초대하여 실시간 학습 상태를 공유하고 함께 동반 성장을 이룩해 보세요!
-      </p>
-
-      <!-- Invitation link section -->
-      <div class="input-group">
-        <label>🔗 고유 초대 링크 발급</label>
-        <div style="display: flex; gap: 0.5rem;">
-          <input type="text" id="invite-link-input" readonly value="https://conceptmaster.learning/invite?code=1004&from=학습자" style="flex: 1; background: rgba(0,0,0,0.3); border: 1px solid var(--glass-border); padding: 0.7rem; border-radius: 8px; color: var(--text-secondary); font-size: 0.8rem; outline: none;">
-          <button class="cheer-btn" onclick="copyInviteLink()" style="background: var(--accent-gradient); border-color: transparent;">복사</button>
-        </div>
-      </div>
-      
-      <div style="text-align: center; font-size: 0.75rem; color: var(--text-muted); margin: 0.3rem 0;">─ 또는 학습방에 친구 즉시 등록 ─</div>
-      
-      <!-- Add direct friend form -->
-      <div class="input-group">
-        <label for="friend-name-input">친구 닉네임</label>
-        <input type="text" id="friend-name-input" placeholder="함께 학습할 친구 이름" maxlength="12" style="background: rgba(0,0,0,0.25); border: 1px solid var(--glass-border); padding: 0.7rem; border-radius: 8px; color: #fff;">
-      </div>
-
-      <div class="input-group">
-        <label>아바타 선택</label>
-        <div class="avatar-selector" id="friend-avatar-selector" style="gap: 0.8rem; margin: 0.2rem 0; justify-content: center;">
-          <div class="avatar-option selected" data-avatar="wizard" style="width: 45px; height: 45px;" onclick="selectFriendAvatar(this, 'wizard')">
-            <i class="fa-solid fa-hat-wizard" style="font-size: 1.1rem;"></i>
-          </div>
-          <div class="avatar-option" data-avatar="astronaut" style="width: 45px; height: 45px;" onclick="selectFriendAvatar(this, 'astronaut')">
-            <i class="fa-solid fa-user-astronaut" style="font-size: 1.1rem;"></i>
-          </div>
-          <div class="avatar-option" data-avatar="fox" style="width: 45px; height: 45px;" onclick="selectFriendAvatar(this, 'fox')">
-            <i class="fa-solid fa-paw" style="font-size: 1.1rem;"></i>
-          </div>
-          <div class="avatar-option" data-avatar="owl" style="width: 45px; height: 45px;" onclick="selectFriendAvatar(this, 'owl')">
-            <i class="fa-solid fa-glasses" style="font-size: 1.1rem;"></i>
-          </div>
-        </div>
-      </div>
-
-      <div class="back-btn-panel" style="justify-content: space-between; margin-top: 0.5rem;">
-        <button class="cheer-btn" onclick="closeInviteModal()" style="border-color: var(--text-muted); color: var(--text-secondary);">
-          취소
-        </button>
-        <button class="action-btn" style="background: var(--accent-gradient); box-shadow: 0 4px 15px rgba(44, 185, 244, 0.3); font-size: 0.95rem; padding: 0.6rem 1.25rem;" onclick="addFriendDirectly()">
-          학습방 친구 추가 <i class="fa-solid fa-user-plus"></i>
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL: MISTAKE REASON DIAGNOSIS (오답 시 강제 팝업 진단창) -->
-  <div class="modal-overlay" id="modal-mistake">
-    <div class="glass-panel modal-content">
-      <div class="modal-title">
-        <i class="fa-solid fa-circle-exclamation"></i> 개념 오답 정밀 진단 시스템
-      </div>
-      
-      <p class="modal-desc">
-        틀린 것은 부끄러운 것이 아닙니다! 하지만 왜 틀렸는지 아는 것이 중요합니다.<br>
-        <strong>오답이 발생한 진짜 이유를 직접 성찰하고 선택해 주세요.</strong>
-      </p>
-      
-      <!-- Reason Select Buttons Grid -->
-      <div class="reason-grid">
-        <div class="reason-card" id="reason-calc" onclick="selectMistakeReason('calculation')">
-          <i class="fa-solid fa-calculator"></i>
-          <p>계산 실수</p>
-          <span style="font-size: 0.7rem; color: var(--text-secondary);">사칙연산/부호 등 실수</span>
-        </div>
-        <div class="reason-card" id="reason-concept" onclick="selectMistakeReason('concept')">
-          <i class="fa-solid fa-lightbulb"></i>
-          <p>개념 혼동</p>
-          <span style="font-size: 0.7rem; color: var(--text-secondary);">정의나 공식에 대한 오해</span>
-        </div>
-        <div class="reason-card" id="reason-misread" onclick="selectMistakeReason('misread')">
-          <i class="fa-solid fa-magnifying-glass"></i>
-          <p>지문 오독</p>
-          <span style="font-size: 0.7rem; color: var(--text-secondary);">요구사항의 부주의한 독해</span>
-        </div>
-      </div>
-      
-      <!-- Metacognitive self explanation -->
-      <div class="input-group">
-        <label for="mistake-reflection">💡 메타인지 학습: 다음에는 틀리지 않기 위한 복기 (한 줄 작성)</label>
-        <textarea id="mistake-reflection" class="explanation-textarea" placeholder="예시: 이항할 때 부호를 변경하지 않고 덧셈해 버렸음. 다음에는 이항할 때 부호의 변화를 손글씨로 반드시 표기하겠음!"></textarea>
-      </div>
-      
-      <button class="action-btn" style="background: var(--danger-gradient); box-shadow: 0 4px 15px var(--danger-glow);" onclick="submitMistakeDiagnosis()">
-        자가 진단 완료 & 개념 처방전 발행 <i class="fa-solid fa-file-medical"></i>
-      </button>
-    </div>
-  </div>
-
-  <!-- JavaScript Load -->
-  <script src="problems.js"></script>
-  <script src="app.js"></script>
-</body>
+    <script type="module" src="./src/app.js"></script>
+  </body>
 </html>
